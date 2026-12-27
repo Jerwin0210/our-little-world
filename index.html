@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Our Little World 💞</title>
+<script>
+  (function () {
+    var t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Pacifico&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -95,6 +101,20 @@
   .toast { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: .92rem; opacity: 0; transition: opacity .3s; pointer-events: none; max-width: 90vw; text-align: center; }
   .toast.show { opacity: 1; }
 
+  /* ---- highlights carousel ---- */
+  .carousel { position: relative; border-radius: 24px; overflow: hidden; margin-bottom: 14px; border: 3px solid #fff; box-shadow: 0 10px 30px rgba(70, 150, 220, .22); background: var(--soft); }
+  .track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .track::-webkit-scrollbar { display: none; }
+  .slide { flex: 0 0 100%; height: min(112vw, 470px); scroll-snap-align: center; position: relative; cursor: pointer; }
+  .slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .slide .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 16px 14px; color: #fff; text-align: left; background: linear-gradient(transparent, rgba(20, 50, 90, .65)); }
+  .slide .cap b { display: block; font-size: 1.08rem; font-weight: 600; margin-bottom: 2px; }
+  .slide .cap span { font-size: .85rem; opacity: .9; }
+  .carousel .badge { position: absolute; top: 12px; left: 12px; background: rgba(255, 255, 255, .9); color: var(--deep); font-weight: 600; font-size: .82rem; padding: 5px 11px; border-radius: 999px; }
+  .dots { position: absolute; top: 18px; right: 14px; display: flex; gap: 5px; }
+  .dots i { width: 7px; height: 7px; border-radius: 999px; background: rgba(255, 255, 255, .6); transition: width .3s; }
+  .dots i.on { background: #fff; width: 18px; }
+
   /* ---- music ---- */
   a.btn { text-decoration: none; display: inline-block; }
   .pin { font-size: .72rem; font-weight: 600; color: #fff; background: linear-gradient(135deg, #63c2ff, #ff9ec0); border-radius: 999px; padding: 2px 8px; vertical-align: middle; margin-left: 4px; }
@@ -137,6 +157,33 @@
   .btn { background: linear-gradient(135deg, #63c2ff, #3aa2f2); }
   .btn.ghost, .btn.danger { background: #fff; }
   .seg button.on { background: linear-gradient(135deg, #63c2ff, #3aa2f2); }
+
+  /* ---- dark mode: a starry night sky ---- */
+  html[data-theme="dark"] { --deep: #8fd0ff; --ink: #e2eeff; --soft: #1f3460; --line: #34518a; color-scheme: dark; }
+  html[data-theme="dark"] body { background: linear-gradient(180deg, #0b1733 0%, #142650 55%, #2a2352 100%) fixed; }
+  html[data-theme="dark"] header { background: rgba(11, 23, 51, .86); }
+  html[data-theme="dark"] .card { background: rgba(24, 40, 78, .93); border-color: rgba(255, 255, 255, .07); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+  html[data-theme="dark"] .tabs { background: rgba(16, 30, 62, .97); box-shadow: 0 -6px 20px rgba(0, 0, 0, .4); }
+  html[data-theme="dark"] .tabs button, html[data-theme="dark"] .seg button { color: #8ea9cf; }
+  html[data-theme="dark"] .tabs button.on { color: #fff; }
+  html[data-theme="dark"] .seg { background: #16284d; }
+  html[data-theme="dark"] .seg button.on { color: #fff; }
+  html[data-theme="dark"] input, html[data-theme="dark"] textarea, html[data-theme="dark"] select { background: #132447; color: var(--ink); }
+  html[data-theme="dark"] .sheet { background: #172a52; }
+  html[data-theme="dark"] .btn.ghost { background: #1b315c; color: var(--deep); }
+  html[data-theme="dark"] .btn.danger { background: #2c2140; color: #ff9a9a; border-color: #5a3550; }
+  html[data-theme="dark"] .note { background: linear-gradient(135deg, #1d335f, #2b2a55); }
+  html[data-theme="dark"] .date .emo { background: linear-gradient(135deg, #1d335f, #2f2c5a); }
+  html[data-theme="dark"] .countdown { background: #1d335f; }
+  html[data-theme="dark"] .counter .big { text-shadow: 0 0 18px rgba(143, 208, 255, .45); }
+  html[data-theme="dark"] .grid img, html[data-theme="dark"] .strip img { border-color: #2c4475; }
+  html[data-theme="dark"] .carousel { border-color: #2c4475; }
+  html[data-theme="dark"] .carousel .badge { background: rgba(16, 30, 62, .88); }
+  html[data-theme="dark"] .cloud { opacity: .1; }
+  html[data-theme="dark"] .sparkle { color: #fff7d6; text-shadow: 0 0 10px rgba(255, 240, 180, .9); }
+  html[data-theme="dark"] .emojis button { background: #132447; }
+  html[data-theme="dark"] .emojis button.on { background: #24427a; }
+  html[data-theme="dark"] .toast { background: #e2eeff; color: #142650; }
 </style>
 </head>
 <body>
@@ -167,7 +214,7 @@
 <div id="app" class="hidden">
   <header>
     <h1 id="appTitle"></h1>
-    <div><span class="who" id="who"></span><button onclick="logout()" title="Log out">🚪</button></div>
+    <div><span class="who" id="who"></span><button id="themeBtn" onclick="toggleTheme()" title="Dark / light mode">🌙</button><button id="bgBtn" class="hidden" onclick="toggleBg()" title="Background music">🎵</button><button onclick="logout()" title="Log out">🚪</button></div>
   </header>
   <main id="view"></main>
   <button class="fab" id="fab" aria-label="Add">+</button>
@@ -198,6 +245,7 @@ Add anything you like. This is ours. 💞
 
 — Erwin`,
   supabaseUrl: "https://boszfnkhegkxnyepnmyh.supabase.co",         // from Supabase: Project Settings → API
+  bgSong: "iris.mp3",        // background music, stored privately in the Supabase "music" bucket
   supabaseKey: "sb_publishable_1KUsRizF49ghmXJEEyFFRw_b-Lkp_EE",           // the "anon" / "publishable" key. Never put the service_role key here.
 };
 /* ================================================================ */
@@ -253,6 +301,7 @@ async function start(user) {
   $('#view').innerHTML = '<div class="empty">Loading our memories… 💗</div>';
   await load();
   render();
+  setupBg();
   if (me === CONFIG.herName && !localStorage.getItem('welcomed')) {
     $('#modal').innerHTML = `<div class="overlay center"><div class="sheet">
       <svg class="mascot" viewBox="0 0 120 86" aria-hidden="true">
@@ -289,11 +338,43 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   tab = b.dataset.tab;
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
   render(); scrollTo(0, 0);
+  if (bgHeld) resumeBg();
 });
 $('#fab').onclick = () => tab === 'dates' ? openDate(null, dateFilter) : tab === 'music' ? openSong() : openUpload();
 
 function render() {
   $('#view').innerHTML = { home: homeView, photos: photosView, dates: datesView, memories: memoriesView, music: musicView }[tab]();
+  tab === 'home' ? startCarousel() : clearInterval(carTimer);
+}
+
+// ---------------- highlights carousel ----------------
+let carTimer;
+function highlightsView() {
+  let list = photos.filter(p => p.highlight), label = '⭐ Our highlights';
+  if (!list.length) { list = photos.slice(0, 8); label = '✨ Recent moments'; }
+  if (!list.length) return '';
+  list = list.slice(0, 15);
+  return `<div class="carousel"><div class="track" id="track">${list.map(p => `<div class="slide" onclick="openPhoto(${p.id})">
+      <img src="${esc(urls[p.path] || '')}" alt="${esc(p.caption)}">
+      <div class="cap">${p.caption ? `<b>${esc(p.caption)}</b>` : ''}<span>${esc(fmt(p.taken_on))}${p.added_by ? ' · by ' + esc(p.added_by) : ''}</span></div>
+    </div>`).join('')}</div>
+    <div class="badge">${label}</div>
+    ${list.length > 1 ? `<div class="dots" id="dots">${list.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</div>`;
+}
+function startCarousel() {
+  clearInterval(carTimer);
+  const t = $('#track'); if (!t || t.children.length < 2) return;
+  const n = t.children.length, dots = [...$('#dots').children];
+  const idx = () => Math.round(t.scrollLeft / t.clientWidth);
+  t.onscroll = () => { const i = idx(); dots.forEach((d, k) => d.classList.toggle('on', k === i)); };
+  let paused = false;
+  const hold = () => { paused = true; clearTimeout(t._r); t._r = setTimeout(() => paused = false, 7000); };
+  t.addEventListener('touchstart', hold, { passive: true });
+  t.addEventListener('pointerdown', hold);
+  carTimer = setInterval(() => {
+    if (paused || !document.body.contains(t) || $('#modal').innerHTML) return;
+    t.scrollTo({ left: ((idx() + 1) % n) * t.clientWidth, behavior: 'smooth' });
+  }, 4000);
 }
 
 const MASCOT = `<svg class="mascot sm" viewBox="0 0 120 86" aria-hidden="true">      <path d="M28 76 Q6 76 8 58 Q10 42 28 44 Q30 18 56 16 Q80 14 86 36 Q110 32 112 54 Q114 76 92 76Z" fill="#fff" stroke="#bfe3ff" stroke-width="3"/>      <ellipse class="eye" cx="48" cy="50" rx="4.5" ry="6" fill="#2d4b6e"/><ellipse class="eye" cx="74" cy="50" rx="4.5" ry="6" fill="#2d4b6e"/>      <circle cx="49.5" cy="47.5" r="1.6" fill="#fff"/><circle cx="75.5" cy="47.5" r="1.6" fill="#fff"/>      <ellipse cx="38" cy="60" rx="7" ry="4.5" fill="#ffb3c8" opacity=".8"/><ellipse cx="84" cy="60" rx="7" ry="4.5" fill="#ffb3c8" opacity=".8"/>      <path d="M55 59 Q61 65 67 59" stroke="#2d4b6e" stroke-width="2.6" fill="none" stroke-linecap="round"/>    </svg>`;
@@ -318,7 +399,7 @@ function dateItem(d, withActions = true) {
 }
 
 function homeView() {
-  let h = '';
+  let h = highlightsView();
   if (CONFIG.since) {
     const days = -daysUntil(CONFIG.since);
     h += `<div class="card counter"><div class="meta">Since we first met</div><div class="big">${days.toLocaleString()}</div>
@@ -497,8 +578,15 @@ function openPhoto(id) {
     <div class="meta" style="color:#fff">${esc(fmt(p.taken_on))}${d ? ' · ' + esc(d.emoji + ' ' + d.title) : ''}${p.added_by ? ' · by ' + esc(p.added_by) : ''}</div>
     <div class="actions" style="justify-content:center;margin-top:16px">
       <button class="btn sm ghost" onclick="closeModal()">Close</button>
+      <button class="btn sm ghost" onclick="toggleHighlight(${p.id})">${p.highlight ? '★ Unhighlight' : '⭐ Highlight'}</button>
       <button class="btn sm danger" onclick="deletePhoto(${p.id})">Delete</button>
     </div></div>`;
+}
+async function toggleHighlight(id) {
+  const p = photos.find(x => x.id === id); if (!p) return;
+  const { error } = await sb.from('photos').update({ highlight: !p.highlight }).eq('id', id);
+  if (error) { toast('Could not update 😢 ' + error.message); return; }
+  closeModal(); toast(p.highlight ? 'Removed from highlights' : 'Added to our highlights ⭐'); refresh();
 }
 async function deletePhoto(id) {
   const p = photos.find(x => x.id === id);
@@ -552,7 +640,8 @@ function playSong(id, btn) {
   const playing = box.innerHTML !== '';
   document.querySelectorAll('.player').forEach(p => p.innerHTML = '');
   document.querySelectorAll('.player').forEach(p => { const b = p.parentElement.querySelector('.actions .btn'); if (b) b.textContent = '▶ Play'; });
-  if (playing) return;
+  if (playing) { resumeBg(); return; }
+  pauseBg();
   const src = m.kind === 'spotify'
     ? `https://open.spotify.com/embed/${m.type}/${m.id}?theme=0`
     : `https://www.youtube-nocookie.com/embed/${m.id}?autoplay=1&rel=0&playsinline=1`;
@@ -625,6 +714,45 @@ async function deleteSong(id) {
   if (error) { toast('Could not delete 😢 ' + error.message); return; }
   closeModal(); refresh();
 }
+
+// ---------------- dark / light mode ----------------
+function setThemeIcon() { $('#themeBtn').textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'; }
+function toggleTheme() {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem('theme', t);
+  setThemeIcon();
+}
+setThemeIcon();
+
+// ---------------- background music ----------------
+let bg = null, bgOn = localStorage.getItem('bgMuted') !== '1', bgHeld = false;
+async function setupBg() {
+  if (!CONFIG.bgSong) return;
+  const { data, error } = await sb.storage.from('music').createSignedUrl(CONFIG.bgSong, 60 * 60 * 12);
+  if (error || !data?.signedUrl) return;           // song not uploaded yet: stay quiet
+  bg = new Audio(data.signedUrl);
+  bg.loop = true; bg.preload = 'auto'; bg.volume = 0;
+  $('#bgBtn').classList.remove('hidden');
+  $('#bgBtn').textContent = bgOn ? '🎵' : '🔇';
+  // phones only allow sound after a tap, so start on the first touch anywhere
+  const kick = () => { document.removeEventListener('pointerdown', kick, true); if (bgOn && !bgHeld) playBg(); };
+  document.addEventListener('pointerdown', kick, true);
+}
+function playBg() {
+  if (!bg) return;
+  bg.play().catch(() => {});
+  clearInterval(bg._fade);
+  bg._fade = setInterval(() => { bg.volume = Math.min(.45, bg.volume + .03); if (bg.volume >= .45) clearInterval(bg._fade); }, 120);
+}
+function toggleBg() {
+  bgOn = !bgOn;
+  localStorage.setItem('bgMuted', bgOn ? '0' : '1');
+  $('#bgBtn').textContent = bgOn ? '🎵' : '🔇';
+  bgOn && !bgHeld ? playBg() : bg && bg.pause();
+}
+function pauseBg() { bgHeld = true; if (bg) bg.pause(); }
+function resumeBg() { bgHeld = false; if (bgOn) playBg(); }
 
 // ---------------- cute sky ----------------
 (() => {
