@@ -69,7 +69,7 @@
   .emojis button.on { border-color: var(--pink); background: var(--soft); }
 
   .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: space-around; background: rgba(255, 255, 255, .96); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(70, 150, 220, .16); }
-  .tabs button { background: none; border: none; font-family: inherit; font-size: .78rem; color: #7fa6c9; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 12px; border-radius: 14px; cursor: pointer; }
+  .tabs button { background: none; border: none; font-family: inherit; font-size: .78rem; color: #7fa6c9; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 8px; border-radius: 14px; cursor: pointer; }
   .tabs button span { font-size: 1.35rem; }
   .tabs button.on { color: var(--deep); background: var(--soft); font-weight: 600; }
   .fab { position: fixed; right: 18px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 6; width: 58px; height: 58px; border-radius: 50%; border: none; background: var(--pink); color: #fff; font-size: 2rem; line-height: 1; cursor: pointer; box-shadow: 0 5px 0 #2a7fcc, 0 10px 24px rgba(47, 143, 224, .35); }
@@ -94,6 +94,16 @@
 
   .toast { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: .92rem; opacity: 0; transition: opacity .3s; pointer-events: none; max-width: 90vw; text-align: center; }
   .toast.show { opacity: 1; }
+
+  /* ---- music ---- */
+  a.btn { text-decoration: none; display: inline-block; }
+  .pin { font-size: .72rem; font-weight: 600; color: #fff; background: linear-gradient(135deg, #63c2ff, #ff9ec0); border-radius: 999px; padding: 2px 8px; vertical-align: middle; margin-left: 4px; }
+  .player iframe { width: 100%; border: 0; border-radius: 14px; margin-top: 10px; display: block; background: var(--soft); }
+  .player iframe.yt { aspect-ratio: 16 / 9; height: auto; }
+  .tip { font-size: .92rem; line-height: 1.55; }
+  .tip ol { margin: 6px 0 0 20px; }
+  .check { display: flex; align-items: center; gap: 10px; margin: 4px 4px 14px; font-weight: 600; font-size: .95rem; }
+  .check input { width: 22px; height: 22px; margin: 0; accent-color: var(--pink); }
 
   /* ---- cute extras ---- */
   .sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
@@ -166,6 +176,7 @@
     <button data-tab="photos"><span>📸</span>Photos</button>
     <button data-tab="dates"><span>💌</span>Dates</button>
     <button data-tab="memories"><span>📖</span>Memories</button>
+    <button data-tab="music"><span>🎵</span>Music</button>
   </nav>
 </div>
 
@@ -198,7 +209,7 @@ const fmt = d => d ? new Date(d + 'T00:00').toLocaleDateString('en-US', { weekda
 const daysUntil = d => Math.round((new Date(d + 'T00:00') - new Date(todayStr() + 'T00:00')) / 864e5);
 const EMOJIS = ['🩵', '🍝', '🎬', '☕', '🌅', '🎤', '🎳', '🏖️', '🍦', '✈️', '🎡', '🍣'];
 
-let sb, me = '', dates = [], photos = [], urls = {}, tab = 'home', dateFilter = 'planned';
+let sb, me = '', dates = [], photos = [], songs = [], urls = {}, tab = 'home', dateFilter = 'planned';
 
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2800); }
 function closeModal() { $('#modal').innerHTML = ''; }
@@ -257,10 +268,12 @@ async function start(user) {
 
 // ---------------- data ----------------
 async function load() {
-  const [d, p] = await Promise.all([
+  const [d, p, m] = await Promise.all([
     sb.from('dates').select('*').order('created_at', { ascending: true }),
     sb.from('photos').select('*').order('taken_on', { ascending: false }).order('created_at', { ascending: false }),
+    sb.from('songs').select('*').order('created_at', { ascending: false }),
   ]);
+  songs = m.error ? [] : m.data;
   if (d.error || p.error) { toast("Couldn't load 😢 " + (d.error || p.error).message); return; }
   dates = d.data; photos = p.data;
   const need = photos.map(x => x.path).filter(x => !urls[x]);
@@ -277,10 +290,10 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
   render(); scrollTo(0, 0);
 });
-$('#fab').onclick = () => tab === 'dates' ? openDate(null, dateFilter) : openUpload();
+$('#fab').onclick = () => tab === 'dates' ? openDate(null, dateFilter) : tab === 'music' ? openSong() : openUpload();
 
 function render() {
-  $('#view').innerHTML = { home: homeView, photos: photosView, dates: datesView, memories: memoriesView }[tab]();
+  $('#view').innerHTML = { home: homeView, photos: photosView, dates: datesView, memories: memoriesView, music: musicView }[tab]();
 }
 
 const MASCOT = `<svg class="mascot sm" viewBox="0 0 120 86" aria-hidden="true">      <path d="M28 76 Q6 76 8 58 Q10 42 28 44 Q30 18 56 16 Q80 14 86 36 Q110 32 112 54 Q114 76 92 76Z" fill="#fff" stroke="#bfe3ff" stroke-width="3"/>      <ellipse class="eye" cx="48" cy="50" rx="4.5" ry="6" fill="#2d4b6e"/><ellipse class="eye" cx="74" cy="50" rx="4.5" ry="6" fill="#2d4b6e"/>      <circle cx="49.5" cy="47.5" r="1.6" fill="#fff"/><circle cx="75.5" cy="47.5" r="1.6" fill="#fff"/>      <ellipse cx="38" cy="60" rx="7" ry="4.5" fill="#ffb3c8" opacity=".8"/><ellipse cx="84" cy="60" rx="7" ry="4.5" fill="#ffb3c8" opacity=".8"/>      <path d="M55 59 Q61 65 67 59" stroke="#2d4b6e" stroke-width="2.6" fill="none" stroke-linecap="round"/>    </svg>`;
@@ -323,6 +336,8 @@ function homeView() {
   const md = todayStr().slice(5), yr = todayStr().slice(0, 4);
   const otd = photos.filter(p => p.taken_on && p.taken_on.slice(5) === md && p.taken_on.slice(0, 4) !== yr);
   if (otd.length) h += `<div class="card"><h2>On this day ✨</h2>${grid(otd)}</div>`;
+  const ours = songs.find(x => x.pinned);
+  if (ours) h += `<div class="card"><h2>Our song 💙</h2>${songItem(ours, false)}</div>`;
   h += `<div class="card"><h2>Latest photos 📸</h2>${photos.length ? grid(photos.slice(0, 6))
         : '<div class="empty">${MASCOT}No photos yet.<br>Tap <b>+</b> to add our first one!</div>'}</div>`;
   return h;
@@ -491,6 +506,123 @@ async function deletePhoto(id) {
   const { error } = await sb.from('photos').delete().eq('id', id);
   if (error) { toast('Could not delete 😢 ' + error.message); return; }
   await sb.storage.from('photos').remove([p.path]);
+  closeModal(); refresh();
+}
+
+// ---------------- music ----------------
+function parseMusic(u) {
+  try {
+    const x = new URL(String(u).trim());
+    if (x.protocol !== 'https:') return null;
+    if (x.hostname === 'open.spotify.com') {
+      const m = x.pathname.match(/(track|album|playlist|episode)\/([A-Za-z0-9]{10,40})/);
+      if (m) return { kind: 'spotify', type: m[1], id: m[2] };
+    }
+    if (/(^|\.)youtube\.com$/.test(x.hostname)) {
+      const id = x.searchParams.get('v') || (x.pathname.match(/\/(shorts|embed|live)\/([\w-]{11})/) || [])[2];
+      if (id && /^[\w-]{11}$/.test(id)) return { kind: 'youtube', id };
+    }
+    if (x.hostname === 'youtu.be') {
+      const id = x.pathname.slice(1, 12);
+      if (/^[\w-]{11}$/.test(id)) return { kind: 'youtube', id };
+    }
+  } catch (e) {}
+  return null;
+}
+
+function songItem(s, withEdit = true) {
+  const m = parseMusic(s.url);
+  return `<div class="date"><div class="emo">${m && m.kind === 'youtube' ? '📺' : '🎧'}</div><div class="info">
+    <div class="title">${esc(s.title || 'Untitled song')}${s.pinned ? '<span class="pin">💙 our song</span>' : ''}</div>
+    <div class="meta">${s.artist ? esc(s.artist) + ' · ' : ''}added by ${esc(s.added_by || '')}</div>
+    ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
+    <div class="actions">
+      <button class="btn sm" onclick="playSong(${s.id}, this)">▶ Play</button>
+      ${m ? `<a class="btn sm ghost" href="${esc(s.url)}" target="_blank" rel="noopener">${m.kind === 'youtube' ? 'YouTube' : 'Spotify'} ↗</a>` : ''}
+      ${withEdit ? `<button class="btn sm ghost" onclick="openSong(${s.id})">Edit</button>` : ''}
+    </div>
+    <div class="player"></div>
+  </div></div>`;
+}
+
+function playSong(id, btn) {
+  const s = songs.find(x => x.id === id), m = s && parseMusic(s.url);
+  if (!m) { toast("That link can't be played here 😢"); return; }
+  const box = btn.closest('.info').querySelector('.player');
+  const playing = box.innerHTML !== '';
+  document.querySelectorAll('.player').forEach(p => p.innerHTML = '');
+  document.querySelectorAll('.player').forEach(p => { const b = p.parentElement.querySelector('.actions .btn'); if (b) b.textContent = '▶ Play'; });
+  if (playing) return;
+  const src = m.kind === 'spotify'
+    ? `https://open.spotify.com/embed/${m.type}/${m.id}?theme=0`
+    : `https://www.youtube-nocookie.com/embed/${m.id}?autoplay=1&rel=0&playsinline=1`;
+  const h = m.kind === 'spotify' ? (m.type === 'track' || m.type === 'episode' ? 152 : 352) : '';
+  box.innerHTML = `<iframe class="${m.kind === 'youtube' ? 'yt' : ''}" src="${src}" ${h ? `height="${h}"` : ''} loading="lazy"
+    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+  btn.textContent = '⏹ Close';
+}
+
+function musicView() {
+  const ours = songs.find(x => x.pinned);
+  const rest = songs.filter(x => !x.pinned);
+  let h = '';
+  if (ours) h += `<div class="card"><h2>Our song 💙</h2>${songItem(ours)}</div>`;
+  h += `<div class="card"><h2>Our playlist 🎶 <span class="meta">(${songs.length})</span></h2>
+    ${rest.length ? rest.map(x => songItem(x)).join('') : `<div class="empty">${MASCOT}${ours ? 'Add more songs we love!' : 'No songs yet.'}<br>Tap <b>+</b> and paste a Spotify or YouTube link 🎵</div>`}</div>`;
+  h += `<div class="card tip"><h2>Listen together live 🎧</h2>
+    Want to hear the same song at the same time, even when we're apart? Use a Spotify Jam:
+    <ol><li>Play any song in the Spotify app</li><li>Tap the 📱 devices icon at the bottom</li><li>Tap <b>Start a Jam</b>, then <b>Invite</b>, and send the link</li></ol>
+    <div class="meta" style="margin-top:8px">The person who starts the Jam needs Spotify Premium. Whoever joins can use the free version.</div></div>`;
+  return h;
+}
+
+async function lookupTitle(url) {
+  try {
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 5000);
+    const api = parseMusic(url)?.kind === 'spotify' ? 'https://open.spotify.com/oembed?url=' : 'https://noembed.com/embed?url=';
+    const r = await fetch(api + encodeURIComponent(url), { signal: ctl.signal });
+    const j = await r.json();
+    return j && !j.error ? { title: j.title || '', artist: j.author_name || '' } : null;
+  } catch (e) { return null; }
+}
+
+function openSong(id) {
+  const s = songs.find(x => x.id === id) || {};
+  $('#modal').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet">
+    <h2>${id ? 'Edit song' : 'Add a song 🎵'}</h2>
+    <label>Spotify or YouTube link</label>
+    <input id="sUrl" type="url" inputmode="url" maxlength="500" placeholder="Paste the Share → Copy link here" value="${esc(s.url)}">
+    <div class="row2"><div><label>Song</label><input id="sTitle" maxlength="150" placeholder="Filled in for you" value="${esc(s.title)}"></div>
+      <div><label>Artist</label><input id="sArtist" maxlength="150" placeholder="Optional" value="${esc(s.artist)}"></div></div>
+    <label>Why this song? 💭</label>
+    <textarea id="sNote" maxlength="1000" placeholder="It reminds me of…">${esc(s.note)}</textarea>
+    <label class="check"><input type="checkbox" id="sPin" ${s.pinned ? 'checked' : ''}> This is our song 💙</label>
+    <button class="btn wide" id="sSave">Save 🩵</button>
+    ${id ? `<button class="btn danger wide" style="margin-top:10px" onclick="deleteSong(${id})">Delete</button>` : ''}
+  </div></div>`;
+  $('#sUrl').addEventListener('change', async () => {
+    if (!parseMusic($('#sUrl').value) || $('#sTitle').value) return;
+    const info = await lookupTitle($('#sUrl').value.trim());
+    if (info && !$('#sTitle').value) { $('#sTitle').value = info.title; if (!$('#sArtist').value) $('#sArtist').value = info.artist; }
+  });
+  $('#sSave').onclick = async () => {
+    const url = $('#sUrl').value.trim();
+    if (!parseMusic(url)) { toast('Paste a Spotify or YouTube song link 🎵'); return; }
+    const btn = $('#sSave'); btn.disabled = true;
+    let title = $('#sTitle').value.trim(), artist = $('#sArtist').value.trim();
+    if (!title) { const info = await lookupTitle(url); if (info) { title = info.title; artist = artist || info.artist; } }
+    const row = { url, title: title || null, artist: artist || null, note: $('#sNote').value.trim() || null, pinned: $('#sPin').checked };
+    if (row.pinned) await sb.from('songs').update({ pinned: false }).eq('pinned', true);
+    const { error } = id ? await sb.from('songs').update(row).eq('id', id)
+                         : await sb.from('songs').insert({ ...row, added_by: me });
+    if (error) { btn.disabled = false; toast('Could not save 😢 ' + error.message); return; }
+    closeModal(); toast(row.pinned ? 'Our song is set 💙' : 'Added to our playlist 🎶'); refresh();
+  };
+}
+async function deleteSong(id) {
+  if (!confirm('Remove this song?')) return;
+  const { error } = await sb.from('songs').delete().eq('id', id);
+  if (error) { toast('Could not delete 😢 ' + error.message); return; }
   closeModal(); refresh();
 }
 
