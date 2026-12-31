@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#63c2ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Us 💞">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Our Little World 💞</title>
 <script>
   (function () {
@@ -269,7 +277,7 @@
 <div id="app" class="hidden">
   <header>
     <h1 id="appTitle"></h1>
-    <div><span class="who" id="who"></span><button id="themeBtn" onclick="toggleTheme()" title="Dark / light mode">🌙</button><button id="bgBtn" class="hidden" onclick="toggleBg()" title="Background music">🎵</button><button onclick="logout()" title="Log out">🚪</button></div>
+    <div><span class="who" id="who"></span><button id="pushBtn" onclick="openPush()" title="Notifications">🔕</button><button id="themeBtn" onclick="toggleTheme()" title="Dark / light mode">🌙</button><button id="bgBtn" class="hidden" onclick="toggleBg()" title="Background music">🎵</button><button onclick="logout()" title="Log out">🚪</button></div>
   </header>
   <main id="view"></main>
   <button class="fab" id="fab" aria-label="Add">+</button>
@@ -303,6 +311,7 @@ Add anything you like. This is ours. 💞
 — Erwin`,
   supabaseUrl: "https://boszfnkhegkxnyepnmyh.supabase.co",         // from Supabase: Project Settings → API
   bgSong: "iris.mp3",        // background music, stored privately in the Supabase "music" bucket
+  vapidPublicKey: "BOJJtJYBdmee-yYDAS4DRRczR5BJuLvJvbh13pywEozoDIyw1Wc6Gc3N5l6K0eXkO_hQCfX7sJC0edtX5o_Lk1w",   // public half of the notification key (safe to share)
   supabaseKey: "sb_publishable_1KUsRizF49ghmXJEEyFFRw_b-Lkp_EE",           // the "anon" / "publishable" key. Never put the service_role key here.
 };
 /* ================================================================ */
@@ -359,6 +368,9 @@ async function start(user) {
   await load();
   render();
   setupBg();
+  setBell(); checkPush();
+  const qt = new URLSearchParams(location.search).get('tab');      // opened from a notification
+  if (['home', 'photos', 'dates', 'notes', 'memories', 'music'].includes(qt)) { history.replaceState(null, '', location.pathname); goTab(qt); }
   if (me === CONFIG.herName && !localStorage.getItem('welcomed')) {
     $('#modal').innerHTML = `<div class="overlay center"><div class="sheet">
       <svg class="mascot" viewBox="0 0 120 86" aria-hidden="true">
@@ -511,7 +523,7 @@ function overdueCards() {
 }
 
 function homeView() {
-  let h = `<div class="greet">${greeting()}</div>`;
+  let h = `<div class="greet">${greeting()}</div>` + pushCard();
   const u = unread();
   if (u) h += `<div class="card banner" onclick="noteView='${unread('letter') && !unread('note') ? 'letters' : 'notes'}';goTab('notes')">
       <div class="big-emo">💌</div><div><div class="title" style="font-weight:600">${esc(other())} left you ${u === 1 ? 'something' : u + ' things'}!</div>
@@ -999,6 +1011,82 @@ async function deleteLetter(id) {
   const { error } = await sb.from('notes').delete().eq('id', id);
   if (error) { toast('Could not delete 😢 ' + error.message); return; }
   closeModal(); refresh();
+}
+
+// ---------------- notifications ----------------
+const pushOK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let swReg = null, pushOn = false;
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(r => { swReg = r; checkPush(); }).catch(() => {});
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.tab && me) refresh().then(() => goTab(e.data.tab)); });
+}
+async function checkPush() {
+  if (!swReg || !pushOK) return;
+  const sub = await swReg.pushManager.getSubscription();
+  const was = pushOn;
+  pushOn = !!sub && Notification.permission === 'granted';
+  if (me) { setBell(); if (was !== pushOn && tab === 'home' && !$('#modal').innerHTML) render(); }
+}
+function setBell() { $('#pushBtn').textContent = pushOn ? '🔔' : '🔕'; }
+function pushState() {
+  if (pushOn) return 'on';
+  if (isIOS && !isApp) return 'install';
+  if (!pushOK) return 'unsupported';
+  if (Notification.permission === 'denied') return 'blocked';
+  return 'off';
+}
+function pushCard() {
+  if (localStorage.getItem('pushDismissed') || ['on', 'unsupported'].includes(pushState())) return '';
+  return `<div class="card banner" onclick="openPush()"><div class="big-emo">🔔</div>
+    <div style="flex:1"><div style="font-weight:600">Get notified when ${esc(other())} adds something</div><div class="meta">Tap to set it up</div></div>
+    <button class="x" style="float:none;margin:0" aria-label="Hide" onclick="event.stopPropagation();localStorage.setItem('pushDismissed','1');render()">✕</button></div>`;
+}
+function openPush() {
+  const what = `leaves a note, writes a letter, adds photos, plans a date or adds a song`;
+  const body = {
+    on: `<p>Notifications are on for this phone 🎉</p>
+      <p class="meta" style="margin:8px 0 16px">You'll get a ping when ${esc(other())} ${what}.</p>
+      <button class="btn ghost wide" onclick="pushOff()">Turn off on this phone</button>`,
+    install: `<p>On iPhone, notifications only work once the site is on your Home Screen:</p>
+      <ol style="margin:10px 0 12px 22px;line-height:1.75">
+        <li>In Safari, tap the <b>Share</b> button (the square with an arrow)</li>
+        <li>Tap <b>Add to Home Screen</b>, then <b>Add</b></li>
+        <li>Open <b>Us 💞</b> from your Home Screen and log in</li>
+        <li>Tap 🔕 at the top and turn notifications on</li></ol>
+      <p class="meta">Needs iOS 16.4 or newer.</p>`,
+    blocked: `<p>Notifications are blocked for this site.</p>
+      <p class="meta" style="margin-top:8px">${isIOS ? 'Open Settings → Notifications → Us 💞 and allow notifications.'
+        : "Allow them in your browser's site settings (tap the lock or settings icon next to the address), then come back here."}</p>`,
+    unsupported: `<p>This browser can't show notifications. Try Chrome on Android, or the Home Screen app on iPhone.</p>`,
+    off: `<p>Get a ping on this phone when ${esc(other())} ${what}. 💙</p>
+      <button class="btn wide" style="margin-top:16px" id="pushGo" onclick="pushOnNow()">Turn on notifications 🔔</button>`,
+  }[pushState()];
+  $('#modal').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet">
+    <button class="x" onclick="closeModal()" aria-label="Close">✕</button><h2>Notifications 🔔</h2>${body}</div></div>`;
+}
+const b64u = s => Uint8Array.from(atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function pushOnNow() {
+  const btn = $('#pushGo'); btn.disabled = true; btn.textContent = 'One moment…';
+  try {
+    if (await Notification.requestPermission() !== 'granted') { openPush(); return; }
+    swReg = swReg || await navigator.serviceWorker.ready;
+    const sub = (await swReg.pushManager.getSubscription())
+      || await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(CONFIG.vapidPublicKey) });
+    const j = sub.toJSON();
+    const { error } = await sb.from('push_subs').upsert({ name: me, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' });
+    if (error) throw error;
+    pushOn = true; setBell(); closeModal(); render(); toast('Notifications on 🔔');
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'Turn on notifications 🔔';
+    toast('Could not turn on 😢 ' + (e.message || ''));
+  }
+}
+async function pushOff() {
+  const sub = swReg && await swReg.pushManager.getSubscription();
+  if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+  pushOn = false; setBell(); closeModal(); render(); toast('Notifications off on this phone');
 }
 
 // ---------------- dark / light mode ----------------
